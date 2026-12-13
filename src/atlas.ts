@@ -46,14 +46,14 @@ export const atlas = {
     by: '古川幹夫 · インターネットミュージアム',
   },
   gynoids: {
-    page: 'https://www.abebooks.com/Hajime-Sorayama-Gynoids-illustrated-Treville/32298671499/bd',
-    caption: '《The Gynoids》，Treville，1993',
-    by: 'Print Matters · AbeBooks',
+    page: 'https://made-in-wonder.com/item_detail.php?item_id=12206',
+    caption: '《The Gynoids》，1993 年精装本书影',
+    by: '空山基 · MADE IN WONDER',
   },
   gynoidsCopy: {
-    page: 'https://www.abebooks.com/first-edition/GYNOIDS-Sorayama-Hajime-Treville-Tokyo/32345068489/bd',
-    caption: '1993 年版 · 另一册的书影与版本记录',
-    by: 'John K King Used & Rare Books · AbeBooks',
+    page: 'https://made-in-wonder.com/item_detail.php?item_id=11132',
+    caption: '《The Gynoids》，1993 年平装本，仰头的侧脸',
+    by: '空山基 · MADE IN WONDER',
   },
   paris: {
     page: 'https://www.alminerech.com/exhibitions/1265-hajime-sorayama-cyber-ladies-world',

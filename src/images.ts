@@ -7,7 +7,7 @@ export const licenses = {
   CC0: 'https://creativecommons.org/publicdomain/zero/1.0/',
 } as const
 
-// Photographs installed with the site. Other entries only link to their source pages.
+// Only these photographs ship with the site. Source previews live in previews.ts.
 export const photos = {
   tower: {
     caption: '《Sexy Robot Walking in the Space》，上海，2025',

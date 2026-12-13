@@ -5,6 +5,7 @@ import { Icon, Mark, Cover, Star, Pulse, num, clock } from './Cover'
 import { rooms, roomSizes } from './rooms'
 import { works, photographs, type Work } from './works'
 import { photos, plateSrc, type Photo } from './images'
+import { previews, previewCount } from './previews'
 import { refs } from './references'
 import { Viewer, Overlay, Credit } from './Viewer'
 import { Lab, Voices, Line, Compare, Links } from './Exhibits'
@@ -130,6 +131,7 @@ function Rows({
     <div className={pictures ? 'rows illustrated' : 'rows'}>
       {list.map((w) => {
         const [photo] = photographs(w)
+        const first = previews[w.id]?.[0]
         return (
           <button key={w.id} onClick={() => show(w)}>
             {pictures &&
@@ -143,7 +145,9 @@ function Rows({
             <small>{w.year}</small>
             <strong>{w.title}</strong>
             {pictures ? (
-              <span className="plateCount">{w.compare ? '对照' : photo ? '放大' : '图源'}</span>
+              <span className="plateCount">
+                {first?.compare ? '对照' : first ? '看图' : photo ? '放大' : '图源'}
+              </span>
             ) : (
               <Icon name="forward" />
             )}
@@ -153,7 +157,7 @@ function Rows({
     </div>
   )
 }
-function Room({ i, show }: { i: number; show: (w: Work) => void }) {
+function Room({ i, show }: { i: number; show: (w: Work, start?: Photo) => void }) {
   const room = rooms[i],
     [width, height, smallWidth] = roomSizes[room.plate],
     list = works.filter((w) => w.room === i + 1)
@@ -173,7 +177,7 @@ function Room({ i, show }: { i: number; show: (w: Work) => void }) {
           <button
             className="artButton"
             aria-label={'放大查看 · ' + room.caption}
-            onClick={() => show(list.find((w) => photographs(w)[0] === room.plate)!)}
+            onClick={() => show(list.find((w) => photographs(w)[0] === room.plate)!, room.plate)}
           >
             <img
               src={plateSrc(room.plate)}
@@ -342,8 +346,9 @@ function End() {
           <small>RESEARCH & CREDITS</small>
           <h3>关于本展</h3>
           <p>
-            从一只机器犬走到一座广场。七个展厅，{works.length} 篇作品细读，{Object.keys(photos).length}{' '}
-            张站内照片。遇到「原出处看图」，可按图版索引前往美术馆、画廊或出版方的页面。
+            七个展厅，{works.length} 篇作品细读，{Object.keys(photos).length} 张站内照片和{' '}
+            {previewCount}{' '}
+            张原站图版。打开细读即可看图。点图下的署名可读原文，更多角度见各篇末尾的图版索引。
           </p>
           <p>
             这是一场独立的中文线上展览，与艺术家及相关机构无隶属关系。策展手记及作品解读为个人观点。照片年份指拍摄或展出时间。
@@ -361,7 +366,8 @@ function End() {
               拍摄的空山基《时空旅行者走姿》，以灰阶取景。上海与深圳的雕塑由空山基创作。摄影许可仅针对照片，作品、商标和产品设计的相关权利归各自权利人。对照图用于比较姿态、材质与尺度，原作另附出处。
             </p>
             <p>
-              站内照片使用缩放、转码或页面取景，保留相应摄影许可。外部图版与访谈请按来源网站的许可使用。
+              站内照片经缩放、转码或局部取景，保留相应摄影许可。标有「原站图」的图片用于配合本篇评论，打开细读时由浏览器向原站请求。原站会收到网络请求及
+              IP 地址，本展不在请求中附带浏览页面地址。外部图片、原作与访谈的权利仍归各自权利人。
             </p>
             {(Object.keys(photos) as Photo[]).map((k) => (
               <div key={k} className="by">
@@ -404,6 +410,7 @@ function App() {
   const [entered, inside] = useState(false),
     [menu, open] = useState(''),
     [work, view] = useState<Work>(),
+    [startPhoto, setStartPhoto] = useState<Photo>(),
     [active, index] = useState(0),
     [copied, copy] = useState('')
   useEffect(() => {
@@ -438,13 +445,14 @@ function App() {
       }
     })
   }
-  function show(w: Work) {
+  function show(w: Work, start?: Photo) {
     if (!work) {
       readingY.current = window.scrollY
       last.current = document.activeElement as HTMLElement
       history.pushState({ work: true }, '', '#work/' + w.id)
     } else history.replaceState(history.state, '', '#work/' + w.id)
     open('')
+    setStartPhoto(start)
     view(w)
   }
   function exit() {
@@ -479,6 +487,7 @@ function App() {
       }
       if (w) {
         readingY.current = window.scrollY
+        setStartPhoto(undefined)
         view(w)
         return
       }
@@ -619,7 +628,7 @@ function App() {
           </div>
         </Overlay>
       )}
-      {work && <Viewer w={work} exit={exit} show={show} />}
+      {work && <Viewer w={work} start={startPhoto} exit={exit} show={show} />}
     </>
   )
 }

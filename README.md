@@ -21,7 +21,9 @@
 
 七个展厅共 24 篇作品细读。展厅中的照片可放大，触屏可双指缩放。按左右方向键切换条目，按 Esc 返回。目录可以复制当前展厅链接，细读底部可以复制单件作品链接。分享链接仍会先显示入场提示。
 
-12 张站内照片保留摄影署名。标有「对照图」的照片用来比较姿态、年代和材质。另有 56 条看图线索，点「原出处看图」前往博物馆、画廊、出版社或媒体的原页面。同一图集中的线索按阅读顺序排列。展末的[声音档案](https://isalicema.github.io/sorayama-exhibition/#colophon)附访谈来源与原片时间。
+24 篇细读都有配图，共 12 张站内照片和 34 张原站图版。打开作品即可看图，点缩略图或在手机上横滑换图。试试在[《Just Push Play》](https://isalicema.github.io/sorayama-exhibition/#work/just-push-play)里来回翻看唱片封面与原画，找找裙摆翻向了哪一边。
+
+图下的署名链接到出处。标有「对照图」的画面用来比较姿态、年代和材质。各篇还保留了 56 条看图线索，方便查阅原作、其他版本和角度，其中部分与展内图版对应。展末的[声音档案](https://isalicema.github.io/sorayama-exhibition/#colophon)附访谈来源与原片时间。
 
 ## 在自己的电脑上运行
 
@@ -33,11 +35,13 @@ npm run build
 npm run preview
 ```
 
-打开 [本机预览](http://127.0.0.1:4192/)。开发时运行 `npm run dev`。字体、站内图版与配乐均随项目提供，浏览器仅在点击外部资料时前往相应网站。
+打开 [本机预览](http://127.0.0.1:4192/)。开发时运行 `npm run dev`。字体、站内照片与配乐随项目提供。
+
+只有打开对应细读时，浏览器才会向原站或其图片服务请求该篇的外部图版。请求不附带浏览页面地址，原站会收到 IP 地址。若图片加载失败，可在展内重试或点「原出处看图」。图版文件留在原站，使用范围见[逐图署名](CREDITS.md#原站图版)。
 
 ## 研究代码
 
-- [展厅](src/rooms.ts)、[作品与年表](src/works.ts)、[参考资料](src/references.ts)记录策展内容。[站内摄影](src/images.ts)与[外部图版](src/atlas.ts)分别管理。
+- [展厅](src/rooms.ts)、[作品与年表](src/works.ts)、[参考资料](src/references.ts)记录策展内容。[站内摄影](src/images.ts)、[细读中的原站图版](src/previews.ts)和[看图线索](src/atlas.ts)分别管理。
 - [导览主程序](src/main.tsx)以 URL 片段定位各厅并管理阅读位置。[图版阅读器](src/Viewer.tsx)处理缩放、手势与出处，[光学实验](src/Model.tsx)使用 Three.js。
 - [播放器](src/audio.ts)使用 Web Audio API 在相邻片段间交叠声音。音乐时钟独立于展厅。页面切到后台时暂停，回来后延续进度。
 - [配乐脚本](scripts/chrome.py)展示器乐编排与效果处理，[编码脚本](scripts/encode.py)生成带首尾余量的分片。运行网站不需要制作音乐。自行实验需要 NumPy、SciPy、SoundFile、FFmpeg 及 [FreePats FSBS Clean Electric Guitar](https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html) 的 bridge small SFZ/FLAC 音色包。将音色包解压到 `.local/` 下，保持原目录名。修改配乐请在独立副本中进行，编码会改写站内分片。

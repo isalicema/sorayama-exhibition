@@ -1131,16 +1131,54 @@ dialog::backdrop {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto auto;
 }
+.frameLoading,
 .sourceFallback {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  padding: 12px;
-  text-decoration: underline;
-  white-space: nowrap;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 14px;
+  padding: 26px;
+  text-align: center;
+  pointer-events: none;
 }
-.lens [hidden] {
+.frameLoading,
+.sourceFallback small {
+  font: 500 13px/1.55 var(--mono);
+  color: #d4d0ca;
+}
+.sourceFallback strong {
+  font: 900 clamp(18px, 2.2vw, 32px) / 1.5 var(--song);
+  max-width: 14em;
+  text-wrap: balance;
+}
+.sourceFallback div {
+  display: flex;
+  gap: 22px;
+  align-items: center;
+}
+.sourceFallback button,
+.sourceFallback a {
+  pointer-events: auto;
+  font-size: 14px;
+  padding: 12px 0;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  color: #ff98ab;
+}
+.viewPrompt {
+  border-left: 2px solid var(--red);
+  margin-top: 1.4em;
+  padding-left: 0.72em;
+  font-size: 15px;
+  line-height: 1.65;
+  font-weight: 600;
+  color: #9d1831;
+}
+.lens [hidden],
+.miniatures [hidden] {
   display: none;
 }
 .frameRail {
@@ -1173,6 +1211,9 @@ dialog::backdrop {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+.miniatures button span {
+  font: 500 13px var(--mono);
 }
 .miniatures button:not([aria-pressed='true']) img {
   opacity: 0.76;
@@ -1216,6 +1257,10 @@ dialog::backdrop {
 .frameCaption .credit {
   margin-top: 3px;
   opacity: 0.84;
+}
+.frameCaption .credit a:hover,
+.frameCaption .credit a:focus-visible {
+  color: #ff98ab;
 }
 .frameNumber {
   flex: none;

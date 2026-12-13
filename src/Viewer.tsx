@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode, type PointerEvent } from 'react'
-import { works, photographs, type Work } from './works'
+import { works, type Work } from './works'
 import { Icon, num } from './Cover'
-import { images, licenses, plateSrc, isPhoto, type Plate } from './images'
+import { images, photos, licenses, plateSrc, isPhoto, type Photo, type Plate } from './images'
+import { galleryFor, type Preview } from './previews'
 import { score } from './audio'
 import { Links } from './Exhibits'
 export function Overlay({
@@ -48,9 +49,9 @@ export function Overlay({
     </dialog>
   )
 }
-export function Credit({ plate }: { plate: Plate }) {
-  const m = images[plate]
-  if (!('license' in m))
+export function Credit({ plate }: { plate: Photo | Preview }) {
+  const m = typeof plate === 'string' ? photos[plate] : plate
+  if (!m.license)
     return (
       <small className="credit">
         <a href={m.page} target="_blank" rel="noreferrer" aria-label={'查看图像出处 · ' + m.by}>
@@ -108,18 +109,48 @@ function SourceGuide({ work, compact = false }: { work: Work; compact?: boolean 
   )
 }
 const initial = { z: 1, x: 0, y: 0 }
-function Gallery({ work }: { work: Work }) {
-  const plates = photographs(work)
-  const [current, setCurrent] = useState(0)
-  const plate = plates[current],
-    item = images[plate]
-  const [broken, setBroken] = useState(false)
+function Thumbnail({ frame, index }: { frame: Preview; index: number }) {
+  const [ready, setReady] = useState(false)
+  return (
+    <>
+      {!ready && <span>{num(index + 1)}</span>}
+      <img
+        src={frame.local ? plateSrc(frame.local, true) : frame.src}
+        alt=""
+        hidden={!ready}
+        referrerPolicy="no-referrer"
+        fetchPriority="low"
+        onLoad={(e) => setReady(e.currentTarget.naturalWidth > 1)}
+        onError={() => setReady(false)}
+      />
+    </>
+  )
+}
+
+function Gallery({ work, start }: { work: Work; start?: Photo }) {
+  const plates = galleryFor(work)
+  const [current, setCurrent] = useState(() =>
+    start
+      ? Math.max(
+          0,
+          plates.findIndex((p) => p.local === start),
+        )
+      : 0,
+  )
+  const item = plates[current]
+  const [status, setStatus] = useState<'loading' | 'ready' | 'slow' | 'error'>('loading')
+  const [attempt, retry] = useState(0)
+  useEffect(() => {
+    if (status !== 'loading') return
+    const timer = window.setTimeout(() => setStatus('slow'), 8000)
+    return () => window.clearTimeout(timer)
+  }, [item.src, attempt, status])
   const thumbs = useRef<HTMLDivElement>(null)
   function choose(i: number) {
     if (i === current) return
     pos(initial)
     fingers.current.clear()
-    setBroken(false)
+    setStatus('loading')
     setCurrent(i)
   }
   const [tr, pos] = useState(initial),
@@ -137,16 +168,24 @@ function Gallery({ work }: { work: Work }) {
     const el = field.current!,
       clamp = (v: number, d: number) => Math.min(d, Math.max(-d, v))
     z = Math.max(1, Math.min(5, z))
-    pos({ z, x: clamp(x, (el.clientWidth * (z - 1)) / 2), y: clamp(y, (el.clientHeight * (z - 1)) / 2) })
+    pos({
+      z,
+      x: clamp(x, (el.clientWidth * (z - 1)) / 2),
+      y: clamp(y, (el.clientHeight * (z - 1)) / 2),
+    })
   }
   function down(e: PointerEvent) {
     e.currentTarget.setPointerCapture(e.pointerId)
     fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     anchor.current = { ...point(), tr }
-    click.current = { x: e.clientX, y: e.clientY, time: fingers.current.size === 1 ? Date.now() : 0 }
+    click.current = {
+      x: e.clientX,
+      y: e.clientY,
+      time: fingers.current.size === 1 ? Date.now() : 0,
+    }
   }
   function drag(e: PointerEvent) {
-    if (!fingers.current.has(e.pointerId)) return
+    if (!fingers.current.has(e.pointerId) || status !== 'ready') return
     fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     const p = point(),
       a = anchor.current,
@@ -173,10 +212,19 @@ function Gallery({ work }: { work: Work }) {
       choose((current + (dx < 0 ? 1 : -1) + plates.length) % plates.length)
       return
     }
-    if (Date.now() - a.time < 350 && Math.hypot(a.x - e.clientX, a.y - e.clientY) < 6) {
+    if (
+      status === 'ready' &&
+      Date.now() - a.time < 350 &&
+      Math.hypot(a.x - e.clientX, a.y - e.clientY) < 6
+    ) {
       const b = field.current!.getBoundingClientRect()
       if (tr.z > 1) pos(initial)
-      else move(2.3, (b.left + b.width / 2 - e.clientX) * 1.3, (b.top + b.height / 2 - e.clientY) * 1.3)
+      else
+        move(
+          2.3,
+          (b.left + b.width / 2 - e.clientX) * 1.3,
+          (b.top + b.height / 2 - e.clientY) * 1.3,
+        )
     }
   }
   return (
@@ -189,30 +237,54 @@ function Gallery({ work }: { work: Work }) {
           onPointerUp={up}
           onPointerMove={drag}
           onPointerCancel={(e) => fingers.current.delete(e.pointerId)}
-          style={{ touchAction: tr.z === 1 ? 'pan-y' : 'none', cursor: tr.z === 1 ? 'zoom-in' : 'grab' }}
+          style={{
+            touchAction: tr.z === 1 ? 'pan-y' : 'none',
+            cursor: status !== 'ready' ? 'auto' : tr.z === 1 ? 'zoom-in' : 'grab',
+          }}
         >
           <img
-            key={plate}
-            src={plateSrc(plate)}
-            onError={() => setBroken(true)}
-            hidden={broken}
+            key={item.src + ':' + attempt}
+            src={item.src}
+            referrerPolicy="no-referrer"
+            onLoad={(e) => setStatus(e.currentTarget.naturalWidth > 1 ? 'ready' : 'error')}
+            onError={() => setStatus('error')}
+            hidden={status !== 'ready'}
             alt={work.title + ' · ' + item.caption}
             draggable="false"
             style={{ transform: 'translate(' + tr.x + 'px,' + tr.y + 'px) scale(' + tr.z + ')' }}
           />
         </div>
-        {broken && (
-          <a href={item.page} target="_blank" rel="noreferrer" className="sourceFallback">
-            打开原出处看图 ↗
-          </a>
+        {status === 'loading' && (
+          <span className="frameLoading" role="status">
+            正在加载图版…
+          </span>
+        )}
+        {(status === 'error' || status === 'slow') && (
+          <div className="sourceFallback" role="status">
+            <small>{status === 'slow' ? '图片加载较慢' : '这张图暂时无法显示'}</small>
+            <strong>{work.prompt ?? item.caption}</strong>
+            <div>
+              <button
+                onClick={() => {
+                  setStatus('loading')
+                  retry((i) => i + 1)
+                }}
+              >
+                重新加载
+              </button>
+              <a href={item.page} target="_blank" rel="noreferrer">
+                原出处看图 ↗
+              </a>
+            </div>
+          </div>
         )}
       </div>
       <div className="frameRail">
         {plates.length > 1 ? (
           <div className="miniatures" ref={thumbs} role="group" aria-label="切换本件图版">
-            {plates.map((id, i) => (
+            {plates.map((frame, i) => (
               <button
-                key={id}
+                key={frame.src}
                 type="button"
                 onClick={() => choose(i)}
                 onKeyDown={(e) => {
@@ -223,23 +295,31 @@ function Gallery({ work }: { work: Work }) {
                   choose(to)
                   thumbs.current?.querySelectorAll('button')[to].focus({ preventScroll: true })
                 }}
-                aria-label={'第 ' + (i + 1) + ' 张 · ' + images[id].caption}
-                title={images[id].caption}
+                aria-label={'第 ' + (i + 1) + ' 张 · ' + frame.caption}
+                title={frame.caption}
                 aria-pressed={current === i}
               >
-                <img src={plateSrc(id, true)} alt="" />
+                <Thumbnail key={attempt} frame={frame} index={i} />
               </button>
             ))}
           </div>
         ) : null}
         <div className="zoom">
-          <button disabled={tr.z <= 1} onClick={() => move(tr.z - 0.5, tr.x, tr.y)} aria-label="缩小">
+          <button
+            disabled={status !== 'ready' || tr.z <= 1}
+            onClick={() => move(tr.z - 0.5, tr.x, tr.y)}
+            aria-label="缩小"
+          >
             <Icon name="minus" />
           </button>
-          <button onClick={() => pos(initial)} aria-label="复原">
+          <button disabled={status !== 'ready'} onClick={() => pos(initial)} aria-label="复原">
             {Math.round(tr.z * 100)}%
           </button>
-          <button disabled={tr.z >= 5} onClick={() => move(tr.z + 0.5, tr.x, tr.y)} aria-label="放大">
+          <button
+            disabled={status !== 'ready' || tr.z >= 5}
+            onClick={() => move(tr.z + 0.5, tr.x, tr.y)}
+            aria-label="放大"
+          >
             <Icon name="plus" />
           </button>
         </div>
@@ -249,9 +329,10 @@ function Gallery({ work }: { work: Work }) {
           {num(current + 1)} / {num(plates.length)}
         </span>
         <div>
-          {work.compare && <strong className="comparison">对照图</strong>}
+          {!item.local && <strong className="comparison">原站图</strong>}
+          {item.compare && <strong className="comparison">对照图</strong>}
           {item.caption}
-          <Credit plate={plate} />
+          <Credit plate={item} />
         </div>
       </figcaption>
     </figure>
@@ -288,9 +369,19 @@ function ViewerTools() {
     </div>
   )
 }
-export function Viewer({ w, exit, show }: { w: Work; exit: () => void; show: (w: Work) => void }) {
+export function Viewer({
+  w,
+  start,
+  exit,
+  show,
+}: {
+  w: Work
+  start?: Photo
+  exit: () => void
+  show: (w: Work) => void
+}) {
   const at = works.indexOf(w)
-  const hasImages = photographs(w).length > 0
+  const hasImages = galleryFor(w).length > 0
   function step(i: number) {
     show(works[(at + i + works.length) % works.length])
   }
@@ -305,17 +396,18 @@ export function Viewer({ w, exit, show }: { w: Work; exit: () => void; show: (w:
   return (
     <Overlay exit={exit} label="作品细读" style="viewer">
       <div className="record" key={w.id}>
-        {hasImages ? <Gallery work={w} /> : <SourceGuide work={w} />}
+        {hasImages ? <Gallery work={w} start={start} /> : <SourceGuide work={w} />}
         <div className="notes">
           <small>
             WORK {num(at + 1)} / {works.length}　 ·　{w.year}
           </small>
           <h2>{w.title}</h2>
           <h4>{w.form}</h4>
-          {w.compare && <SourceGuide work={w} compact />}
+          {hasImages && w.prompt && <div className="viewPrompt">{w.prompt}</div>}
           {w.copy.split('\n').map((p) => (
             <p key={p}>{p}</p>
           ))}
+          {hasImages && <SourceGuide work={w} compact />}
           <div className="sub">延伸阅读</div>
           <Links ids={w.refs} />
         </div>
