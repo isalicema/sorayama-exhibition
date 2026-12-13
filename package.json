@@ -1,0 +1,33 @@
+{
+  "name": "sorayama-exhibition",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 4191 --strictPort",
+    "build": "tsc --noEmit && vite build && node scripts/verify.mjs",
+    "preview": "vite preview --host 127.0.0.1 --port 4192 --strictPort",
+    "test": "node scripts/verify.mjs",
+    "guide": "node scripts/guide.mjs"
+  },
+  "dependencies": {
+    "@fontsource/anton": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/noto-serif-sc": "^5.3.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/three": "0.186.0",
+    "typescript": "5.9.3",
+    "vite": "8.3.8"
+  },
+  "license": "MIT",
+  "description": "空山基｜金属有欲望吗？一场独立中文线上展览与开放学习项目。",
+  "repository": "github:isalicema/sorayama-exhibition",
+  "homepage": "https://isalicema.github.io/sorayama-exhibition/"
+}

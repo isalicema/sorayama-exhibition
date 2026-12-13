@@ -1,0 +1,16 @@
+/project.md
+/.local/
+/node_modules/
+/dist/
+.DS_Store
+.env
+.env.*
+*.log
+__pycache__/
+*.pyc
+/public/study/
+*.m4a
+*.wav
+*.mp4
+*.mov
+*.onnx
